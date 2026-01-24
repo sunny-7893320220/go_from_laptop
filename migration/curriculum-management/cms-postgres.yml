@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cms-db
+  namespace: migration
+spec:
+  replicas: 1
+  serviceName: cms-db-service
+  selector:
+    matchLabels:
+      app: cms-db-pod
+  template:
+    metadata:
+      labels:
+        app: cms-db-pod
+    spec:
+      containers:
+      - name: cms-db-container
+        image: postgres:15.8-alpine
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: "cms"  
+        - name: POSTGRES_PASSWORD
+          value: "1234" 
+        - name: POSTGRES_DB
+          value: "cms" 
+        - name: PGDATA
+          value: "/app/data"
+        volumeMounts:
+        - name: cms-storage
+          mountPath: /app/
+      volumes:
+      - name: cms-storage
+        persistentVolumeClaim:
+          claimName: cms-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cms-db-service
+  namespace: migration
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  clusterIP: None
+  selector:
+    app: cms-db-pod
+  ports:
+  - port: 5432

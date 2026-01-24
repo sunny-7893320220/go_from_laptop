@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: fms-db
+  namespace: migration
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  replicas: 1
+  serviceName: fms-db-service
+  selector:
+    matchLabels:
+      app: fms-db-pod
+  template:
+    metadata:
+      labels:
+        app: fms-db-pod
+    spec:
+      containers:
+      - name: fms-db-container
+        image: postgres:15.8-alpine
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: "fms"  
+        - name: POSTGRES_PASSWORD
+          value: "1234" 
+        - name: POSTGRES_DB
+          value: "fms" 
+        - name: PGDATA
+          value: "/app/data"
+        volumeMounts:
+        - name: fms-storage
+          mountPath: /app/
+      volumes:
+      - name: fms-storage
+        persistentVolumeClaim:
+          claimName: fms-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fms-db-service
+  namespace: migration
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  clusterIP: None
+  selector:
+    app: fms-db-pod
+  ports:
+  - port: 5432

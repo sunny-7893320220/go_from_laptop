@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ams-test-db
+  namespace: migration
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  replicas: 1
+  serviceName: ams-test-db-service
+  selector:
+    matchLabels:
+      app: ams-test-db-pod
+  template:
+    metadata:
+      labels:
+        app: ams-test-db-pod
+    spec:
+      containers:
+      - name: ams-test-db-container
+        image: postgres:15.8-alpine
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: "ams"  
+        - name: POSTGRES_PASSWORD
+          value: "1234" 
+        - name: POSTGRES_DB
+          value: "ams" 
+        - name: PGDATA
+          value: "/app/data"
+        volumeMounts:
+        - name: ams-test-storage
+          mountPath: /app/
+      volumes:
+      - name: ams-test-storage
+        persistentVolumeClaim:
+          claimName: ams-test-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ams-test-db-service
+  namespace: migration
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  clusterIP: None
+  selector:
+    app: ams-test-db-pod
+  ports:
+  - port: 5432

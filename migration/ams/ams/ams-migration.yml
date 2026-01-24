@@ -1,0 +1,28 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ams-migration-job
+  namespace: migration
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  template:
+    spec:
+      containers:
+        - name: ams-migration
+          image: asia-south1-docker.pkg.dev/org-dev-infra/services/qa-ams-migration
+          env:
+            - name: DB_USER
+              value: "ams"
+            - name: DB_PASSWORD
+              value: "1234"
+            - name: DB_NAME
+              value: "ams"
+            - name: DB_HOST
+              value: "ams-db-service"
+            - name: DB_PORT
+              value: "5432"
+          command: ["/bin/sh", "-c"]
+          args:
+            - '/app/goose -dir ./migrations postgres "host=${DB_HOST} user=${DB_USER} password=${DB_PASSWORD} dbname=${DB_NAME} port=${DB_PORT} sslmode=disable" up'
+      restartPolicy: Never

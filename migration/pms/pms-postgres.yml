@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: pms-db
+  namespace: migration
+spec:
+  replicas: 1
+  serviceName: pms-db-service
+  selector:
+    matchLabels:
+      app: pms-db-pod
+  template:
+    metadata:
+      labels:
+        app: pms-db-pod
+    spec:
+      containers:
+      - name: pms-db-container
+        image: postgres:15.8-alpine
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: "pms"  
+        - name: POSTGRES_PASSWORD
+          value: "1234" 
+        - name: POSTGRES_DB
+          value: "pms" 
+        - name: PGDATA
+          value: "/app/data"
+        volumeMounts:
+        - name: pms-storage
+          mountPath: /app/
+      volumes:
+      - name: pms-storage
+        persistentVolumeClaim:
+          claimName: pms-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pms-db-service
+  namespace: migration
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  clusterIP: None
+  selector:
+    app: pms-db-pod
+  ports:
+  - port: 5432

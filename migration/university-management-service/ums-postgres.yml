@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ums-db
+  namespace: migration
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  replicas: 1
+  serviceName: ums-db-service
+  selector:
+    matchLabels:
+      app: ums-db-pod
+  template:
+    metadata:
+      labels:
+        app: ums-db-pod
+    spec:
+      containers:
+      - name: ums-db-container
+        image: postgres:15.8-alpine
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: "ums"  
+        - name: POSTGRES_PASSWORD
+          value: "1234" 
+        - name: POSTGRES_DB
+          value: "ums" 
+        - name: PGDATA
+          value: "/app/data"
+        volumeMounts:
+        - name: ums-storage
+          mountPath: /app/
+      volumes:
+      - name: ums-storage
+        persistentVolumeClaim:
+          claimName: ums-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ums-db-service
+  namespace: migration
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  clusterIP: None
+  selector:
+    app: ums-db-pod
+  ports:
+  - port: 5432
